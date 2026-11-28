@@ -47,7 +47,7 @@ try {
   // A shortcut invoked from the document restores focus outside the dialog on close.
   await page.keyboard.press("Escape");
   if (!(await dialog.isHidden())) throw new Error("Escape should close the dialog");
-  if (await search.evaluate(el => el === document.activeElement)) throw new Error("Focus should leave the hidden dialog");
+  if (!(await opener.evaluate(el => el === document.activeElement))) throw new Error("Shortcut dismissal should restore focus to the menu trigger");
 
   // When opened from the trigger, command execution should restore focus to that trigger.
   await opener.click();
