@@ -40,3 +40,34 @@ jobs:
           exit 1
       - name: Run command menu smoke tests
         run: node command-menu/smoke-test.mjs
+
+  live-chromium-smoke:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Wait for the published Pages update
+        env:
+          COMMAND_MENU_URL: https://siddhant034.github.io/command-menu/
+        run: |
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent "$COMMAND_MENU_URL" -o /tmp/command-menu.html && grep -q "Move through" /tmp/command-menu.html; then
+              echo "Published Command Menu is reachable."
+              exit 0
+            fi
+            sleep 15
+          done
+          cat /tmp/command-menu.html || true
+          exit 1
+      - name: Exercise core interactions on the published site
+        env:
+          COMMAND_MENU_URL: https://siddhant034.github.io/command-menu/
+        run: node command-menu/smoke-test.mjs
