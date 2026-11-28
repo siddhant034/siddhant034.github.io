@@ -31,7 +31,7 @@ jobs:
       - name: Install Chromium
         working-directory: storage-inspector
         run: npx playwright install --with-deps chromium
-      - name: Run browser tests
+      - name: Run local browser tests
         working-directory: storage-inspector
         run: npm test
       - name: Upload Playwright report
@@ -42,3 +42,48 @@ jobs:
           path: storage-inspector/playwright-report/
           if-no-files-found: ignore
           retention-days: 7
+
+  live-browser-tests:
+    name: Verify published Storage Inspector in Chromium
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    needs: browser-tests
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: storage-inspector/package.json
+      - name: Install test runner
+        working-directory: storage-inspector
+        run: npm install
+      - name: Install Chromium
+        working-directory: storage-inspector
+        run: npx playwright install --with-deps chromium
+      - name: Wait for this commit's GitHub Pages deployment
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          PAGES_URL: https://siddhant034.github.io/storage-inspector/
+        run: |
+          for attempt in $(seq 1 40); do
+            runs=$(curl --fail --silent https://api.github.com/repos/siddhant034/siddhant034.github.io/actions/runs?per_page=20)
+            if echo "$runs" | jq -e --arg sha "$GITHUB_SHA" '.workflow_runs[] | select(.head_sha == $sha and .name == "pages build and deployment" and .conclusion == "success")' > /dev/null; then
+              curl --fail --silent "$PAGES_URL" | grep -q "Storage Inspector"
+              echo "This commit is published on GitHub Pages."
+              exit 0
+            fi
+            if echo "$runs" | jq -e --arg sha "$GITHUB_SHA" '.workflow_runs[] | select(.head_sha == $sha and .name == "pages build and deployment" and .status == "completed" and .conclusion != "success")' > /dev/null; then
+              echo "GitHub Pages deployment for this commit did not succeed."
+              exit 1
+            fi
+            sleep 15
+          done
+          echo "Timed out waiting for this commit's GitHub Pages deployment."
+          exit 1
+      - name: Exercise the published app
+        working-directory: storage-inspector
+        env:
+          STORAGE_INSPECTOR_URL: https://siddhant034.github.io/storage-inspector/
+        run: npm test
