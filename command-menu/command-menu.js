@@ -32,7 +32,13 @@ function closeMenu() {
   if (overlay.hidden) return;
   overlay.hidden = true;
   search.setAttribute("aria-expanded", "false");
-  if (previousFocus instanceof HTMLElement) previousFocus.focus();
+  const restoreTarget = previousFocus instanceof HTMLElement &&
+    previousFocus !== document.body &&
+    previousFocus !== document.documentElement
+    ? previousFocus
+    : opener;
+  restoreTarget.focus();
+  previousFocus = null;
 }
 function filtered() {
   const query = search.value.trim().toLocaleLowerCase();
