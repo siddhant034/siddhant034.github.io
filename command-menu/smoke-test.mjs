@@ -6,7 +6,8 @@ const errors = [];
 page.on("pageerror", error => errors.push(error.message));
 
 try {
-  await page.goto("http://127.0.0.1:4173/command-menu/", { waitUntil: "networkidle" });
+  const targetUrl = process.env.COMMAND_MENU_URL || "http://127.0.0.1:4173/command-menu/";
+  await page.goto(targetUrl, { waitUntil: "networkidle" });
   const opener = page.locator("#open-menu");
   const search = page.locator("#command-search");
   const dialog = page.locator('[role="dialog"]');
