@@ -59,7 +59,7 @@ jobs:
           COMMAND_MENU_URL: https://siddhant034.github.io/command-menu/
         run: |
           for attempt in $(seq 1 40); do
-            if curl --fail --silent "$COMMAND_MENU_URL" -o /tmp/command-menu.html && grep -q "Move through" /tmp/command-menu.html && curl --fail --silent "$COMMAND_MENU_URL/command-menu.js" | grep -q "previousFocus !== document.body"; then
+            if curl --fail --silent "$COMMAND_MENU_URL" -o /tmp/command-menu.html && grep -q "Move through" /tmp/command-menu.html && curl --fail --silent "$COMMAND_MENU_URL/command-menu.js" | grep -Fq 'overlay.addEventListener("click"'; then
               echo "Published Command Menu is reachable."
               exit 0
             fi
