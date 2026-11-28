@@ -44,13 +44,20 @@ try {
   await page.keyboard.press("Shift+Tab");
   if (!(await search.evaluate(el => el === document.activeElement))) throw new Error("Shift+Tab should remain inside the dialog");
 
+  // A shortcut invoked from the document restores focus outside the dialog on close.
+  await page.keyboard.press("Escape");
+  if (!(await dialog.isHidden())) throw new Error("Escape should close the dialog");
+  if (await search.evaluate(el => el === document.activeElement)) throw new Error("Focus should leave the hidden dialog");
+
+  // When opened from the trigger, command execution should restore focus to that trigger.
+  await opener.click();
   await search.fill("theme");
   if (await options.count() !== 1) throw new Error("Search should filter to the matching command");
   if (await options.first().getAttribute("aria-selected") !== "true") throw new Error("Filtered command should be selected");
   await page.keyboard.press("Enter");
   if (!(await page.locator("body").evaluate(el => el.classList.contains("dark")))) throw new Error("Theme command did not toggle dark mode");
   if (!(await dialog.isHidden())) throw new Error("Dialog should close after running a command");
-  if (!(await opener.evaluate(el => el === document.activeElement))) throw new Error("Focus should return to opener after command");
+  if (!(await opener.evaluate(el => el === document.activeElement))) throw new Error("Focus should return to the invoking trigger after command");
 
   await opener.click();
   await search.fill("no-such-command");
@@ -62,6 +69,7 @@ try {
   await opener.click();
   await page.locator("#menu-overlay").click({ position: { x: 4, y: 4 } });
   if (!(await dialog.isHidden())) throw new Error("Backdrop click should close the dialog");
+  if (!(await opener.evaluate(el => el === document.activeElement))) throw new Error("Backdrop dismissal should restore focus to the trigger");
 
   if (errors.length) throw new Error("Browser errors: " + errors.join("; "));
   console.log("Command Menu smoke tests passed: shortcut/open focus, combobox/listbox semantics, groups, keyboard navigation, focus trap, search/execute, focus restoration, empty state, Escape, backdrop dismissal.");
