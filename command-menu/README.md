@@ -17,9 +17,27 @@ After GitHub Pages publishes this folder: https://siddhant034.github.io/command-
 - Empty search state, selected-option announcement, focus-visible styles
 - Click outside to dismiss
 
+## Automated browser smoke test
+
+A Chromium smoke test covers opening and focus, searching and executing a command, focus restoration, the empty state, Escape, and backdrop dismissal. It runs in GitHub Actions when files in this folder change.
+
+The workflow installs Playwright in the runner and serves the portfolio locally; no package dependencies are added to the portfolio itself.
+
 ## Run locally
 
-Serve the portfolio root with any static server and visit `/command-menu/`.
+From the repository root, install Playwright temporarily and serve the site:
+
+```sh
+npm install --no-save playwright
+npx playwright install chromium
+python3 -m http.server 4173
+```
+
+In another terminal:
+
+```sh
+node command-menu/smoke-test.mjs
+```
 
 ## Manual smoke checklist
 
