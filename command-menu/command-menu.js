@@ -141,4 +141,4 @@ document.addEventListener("keydown", event => {
   }
   if (event.key === "Escape" && !overlay.hidden) closeMenu();
 });
-overlay.addEventListener("pointerdown", event => { if (event.target === overlay) closeMenu(); });
+overlay.addEventListener("click", event => { if (event.target === overlay) closeMenu(); });
